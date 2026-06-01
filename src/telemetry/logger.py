@@ -34,6 +34,8 @@ class IndustryLogger:
             "data": data
         }
         self.logger.info(json.dumps(payload))
+        if hasattr(self, 'trace_buffer') and self.trace_buffer is not None:
+            self.trace_buffer.append(payload)
 
     def info(self, msg: str):
         self.logger.info(msg)

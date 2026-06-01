@@ -1,0 +1,1170 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CellphoneS AI Sales Assistant - ReAct Agent</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary: #d70018;
+            --primary-hover: #b50012;
+            --bg-dark: #0f0f12;
+            --bg-card: rgba(22, 22, 26, 0.7);
+            --bg-terminal: #09090b;
+            --text-light: #f4f4f7;
+            --text-muted: #8e8e9f;
+            --border: rgba(255, 255, 255, 0.08);
+            --accent-blue: #3b82f6;
+            --accent-green: #10b981;
+            --accent-orange: #f59e0b;
+            --accent-purple: #8b5cf6;
+            --glow: rgba(215, 0, 24, 0.15);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* Background glow effect */
+        body::before {
+            content: '';
+            position: absolute;
+            top: -10%;
+            left: -10%;
+            width: 50%;
+            height: 50%;
+            background: radial-gradient(circle, rgba(215, 0, 24, 0.08) 0%, transparent 70%);
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        body::after {
+            content: '';
+            position: absolute;
+            bottom: -10%;
+            right: -10%;
+            width: 50%;
+            height: 50%;
+            background: radial-gradient(circle, rgba(139, 92, 246, 0.05) 0%, transparent 70%);
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 24px;
+            background: rgba(15, 15, 18, 0.8);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+            z-index: 10;
+        }
+
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-badge {
+            background: var(--primary);
+            color: #fff;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-weight: 800;
+            font-size: 1.1rem;
+            letter-spacing: -0.5px;
+            box-shadow: 0 0 15px var(--glow);
+        }
+
+        .logo-title {
+            font-weight: 600;
+            font-size: 1.2rem;
+            background: linear-gradient(135deg, #fff 0%, var(--text-muted) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .model-controls {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .provider-select {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            color: var(--text-light);
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .provider-select:hover {
+            border-color: var(--primary);
+        }
+
+        .btn-switch {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 10px var(--glow);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-switch:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 0 20px rgba(215, 0, 24, 0.4);
+        }
+
+        .main-container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+            z-index: 5;
+        }
+
+        /* Left Chat Panel */
+        .chat-panel {
+            flex: 1.2;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid var(--border);
+            background: rgba(18, 18, 22, 0.4);
+            backdrop-filter: blur(8px);
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 24px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .message-bubble {
+            max-width: 80%;
+            padding: 14px 18px;
+            border-radius: 16px;
+            line-height: 1.5;
+            font-size: 0.95rem;
+            animation: fadeIn 0.3s ease forwards;
+        }
+
+        .message-bubble.user {
+            background: var(--primary);
+            color: white;
+            align-self: flex-end;
+            border-bottom-right-radius: 4px;
+            box-shadow: 0 4px 12px rgba(215, 0, 24, 0.2);
+        }
+
+        .message-bubble.assistant {
+            background: var(--bg-card);
+            color: var(--text-light);
+            align-self: flex-start;
+            border-bottom-left-radius: 4px;
+            border: 1px solid var(--border);
+        }
+
+        .message-bubble.assistant p {
+            margin-bottom: 8px;
+        }
+
+        .message-bubble.assistant p:last-child {
+            margin-bottom: 0;
+        }
+
+        /* Rich Product Card style */
+        .product-card {
+            background: rgba(30, 30, 38, 0.8);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            margin-top: 12px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            padding: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .product-card:hover {
+            border-color: var(--primary);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+        }
+
+        .product-header {
+            display: flex;
+            gap: 12px;
+        }
+
+        .product-img {
+            width: 90px;
+            height: 90px;
+            object-fit: cover;
+            border-radius: 8px;
+            background: #2a2a35;
+        }
+
+        .product-info {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .product-name {
+            font-weight: 700;
+            font-size: 1.05rem;
+            color: #fff;
+            margin-bottom: 4px;
+        }
+
+        .product-price-row {
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+        }
+
+        .product-price {
+            font-weight: 800;
+            font-size: 1.15rem;
+            color: var(--primary);
+        }
+
+        .product-old-price {
+            font-size: 0.85rem;
+            text-decoration: line-through;
+            color: var(--text-muted);
+        }
+
+        .product-specs-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 6px;
+            font-size: 0.85rem;
+            background: rgba(0,0,0,0.2);
+            padding: 10px;
+            border-radius: 8px;
+            color: #d1d1db;
+        }
+
+        .spec-item span {
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .product-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.8rem;
+            color: var(--accent-green);
+            font-weight: 600;
+        }
+
+        /* Quick reply tags */
+        .quick-replies {
+            padding: 8px 24px;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            border-top: 1px solid var(--border);
+            background: rgba(10, 10, 12, 0.3);
+        }
+
+        .reply-chip {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-weight: 500;
+        }
+
+        .reply-chip:hover {
+            color: #fff;
+            border-color: var(--primary);
+            background: rgba(215, 0, 24, 0.05);
+        }
+
+        /* Input area */
+        .chat-input-container {
+            padding: 16px 24px 24px 24px;
+            border-top: 1px solid var(--border);
+            background: rgba(15, 15, 18, 0.9);
+        }
+
+        .chat-input-form {
+            display: flex;
+            gap: 12px;
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            padding: 6px;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .chat-input-form:focus-within {
+            border-color: var(--primary);
+            box-shadow: 0 0 10px rgba(215, 0, 24, 0.2);
+        }
+
+        .chat-input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-light);
+            padding: 12px;
+            font-size: 0.95rem;
+            outline: none;
+        }
+
+        .btn-send {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 0 20px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-send:hover {
+            background: var(--primary-hover);
+        }
+
+        /* Right Console Panel */
+        .console-panel {
+            flex: 1;
+            background-color: var(--bg-terminal);
+            display: flex;
+            flex-direction: column;
+            border-left: 1px solid var(--border);
+        }
+
+        .console-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 24px;
+            background: #0d0d0f;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .console-title-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .terminal-icon {
+            color: var(--accent-green);
+            font-family: 'Fira Code', monospace;
+            font-weight: 800;
+        }
+
+        .console-title {
+            font-family: 'Fira Code', monospace;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .telemetry-badges {
+            display: flex;
+            gap: 12px;
+            font-size: 0.75rem;
+            font-family: 'Fira Code', monospace;
+        }
+
+        .telemetry-badge {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid var(--border);
+            padding: 4px 8px;
+            border-radius: 4px;
+            color: #d1d1db;
+        }
+
+        .telemetry-badge.accent {
+            color: var(--accent-green);
+            border-color: rgba(16, 185, 129, 0.3);
+        }
+
+        .console-log-area {
+            flex: 1;
+            padding: 24px;
+            overflow-y: auto;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.85rem;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            background: #060608;
+            color: #d1d1db;
+            scroll-behavior: smooth;
+        }
+
+        /* Trace card styles */
+        .trace-card {
+            border-radius: 8px;
+            padding: 14px;
+            line-height: 1.6;
+            animation: slideIn 0.3s ease forwards;
+            border-left: 4px solid;
+            background: rgba(255, 255, 255, 0.02);
+            border-top: 1px solid rgba(255,255,255,0.03);
+            border-right: 1px solid rgba(255,255,255,0.03);
+            border-bottom: 1px solid rgba(255,255,255,0.03);
+        }
+
+        .trace-card.start {
+            border-left-color: var(--accent-blue);
+            color: #a3e635;
+        }
+
+        .trace-card.thought {
+            border-left-color: var(--accent-orange);
+            color: #ffedd5;
+        }
+
+        .trace-card.action {
+            border-left-color: var(--accent-purple);
+            color: #f5f3ff;
+            background: rgba(139, 92, 246, 0.03);
+        }
+
+        .trace-card.observation {
+            border-left-color: var(--accent-green);
+            color: #ecfdf5;
+            background: rgba(16, 185, 129, 0.03);
+        }
+
+        .trace-card.end {
+            border-left-color: var(--primary);
+            color: #fef2f2;
+        }
+
+        .trace-label {
+            font-weight: 700;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .trace-label.start { color: var(--accent-blue); }
+        .trace-label.thought { color: var(--accent-orange); }
+        .trace-label.action { color: var(--accent-purple); }
+        .trace-label.observation { color: var(--accent-green); }
+        .trace-label.end { color: var(--primary); }
+
+        /* Loader */
+        .typing-indicator {
+            display: flex;
+            gap: 4px;
+            padding: 8px 12px;
+            background: var(--bg-card);
+            border-radius: 12px;
+            align-self: flex-start;
+            border: 1px solid var(--border);
+            width: fit-content;
+        }
+
+        .typing-dot {
+            width: 6px;
+            height: 6px;
+            background: var(--text-muted);
+            border-radius: 50%;
+            animation: bounce 1.3s infinite ease-in-out;
+        }
+
+        .typing-dot:nth-child(2) { animation-delay: 0.15s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.3s; }
+
+        /* Switch Model Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(8px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-card {
+            background: #14141a;
+            border: 1px solid var(--border);
+            width: 500px;
+            border-radius: 16px;
+            padding: 28px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+            transform: scale(0.9);
+            transition: all 0.3s ease;
+        }
+
+        .modal-overlay.active .modal-card {
+            transform: scale(1);
+        }
+
+        .modal-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .modal-desc {
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+
+        .connection-status-box {
+            background: rgba(0,0,0,0.3);
+            border: 1px solid var(--border);
+            padding: 14px;
+            border-radius: 8px;
+            margin-bottom: 24px;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.8rem;
+        }
+
+        .status-line {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .status-line:last-child {
+            margin-bottom: 0;
+        }
+
+        .status-val {
+            font-weight: 700;
+        }
+
+        .status-val.online { color: var(--accent-green); }
+        .status-val.offline { color: var(--primary); }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+
+        .btn-modal-cancel {
+            background: transparent;
+            color: var(--text-light);
+            border: 1px solid var(--border);
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-modal-cancel:hover {
+            background: rgba(255,255,255,0.05);
+        }
+
+        .btn-modal-confirm {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-modal-confirm:hover {
+            background: var(--primary-hover);
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-4px); }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo-container">
+            <div class="logo-badge">CellphoneS AI</div>
+            <div class="logo-title">ReAct Agent Sales Assistant</div>
+        </div>
+        <div class="model-controls">
+            <select class="provider-select" id="providerSelect" onchange="changeProviderDirectly(this.value)">
+                <option value="google">Google Gemini (Cloud)</option>
+                <option value="openai">OpenAI GPT-4o (Cloud)</option>
+                <option value="local">Phi-3-mini GGUF (Local)</option>
+            </select>
+            <button class="btn-switch" onclick="openSwitchModal()">
+                <span>⚙️ Switch Local Model</span>
+            </button>
+            <button class="btn-switch" onclick="openReportModal()" style="background: linear-gradient(135deg, var(--accent-blue) 0%, #1d4ed8 100%); margin-left: 8px;">
+                <span>📊 Xem báo cáo</span>
+            </button>
+        </div>
+
+    </header>
+
+    <div class="main-container">
+        <!-- Left Chat Panel -->
+        <div class="chat-panel">
+            <div class="chat-messages" id="chatMessages">
+                <div class="message-bubble assistant">
+                    <p>Dạ, CellphoneS AI Agent xin chào! Em là trợ lý tư vấn sản phẩm thông minh. Anh/chị có thể hỏi em các thông tin về cấu hình máy, báo giá và so sánh các dòng máy hot hiện nay (iPhone 15 Pro Max, Samsung Galaxy S24 Ultra, Xiaomi 14 Ultra) hoặc các khuyến mãi đặc quyền ạ!</p>
+                </div>
+            </div>
+            
+            <div class="quick-replies">
+                <div class="reply-chip" onclick="sendQuickReply('Báo giá iPhone 15 Pro Max')">Báo giá iPhone 15 Pro Max</div>
+                <div class="reply-chip" onclick="sendQuickReply('So sánh S24 Ultra và iPhone 15 Pro Max')">So sánh S24 Ultra vs iPhone 15 Pro Max</div>
+                <div class="reply-chip" onclick="sendQuickReply('Có khuyến mãi gì cho Samsung không?')">Khuyến mãi Samsung</div>
+                <div class="reply-chip" onclick="sendQuickReply('Tư vấn điện thoại Xiaomi')">Điện thoại Xiaomi</div>
+            </div>
+
+            <div class="chat-input-container">
+                <form class="chat-input-form" onsubmit="handleChatSubmit(event)">
+                    <input type="text" class="chat-input" id="chatInput" placeholder="Nhập câu hỏi tại đây..." autocomplete="off">
+                    <button type="submit" class="btn-send" id="btnSend">Gửi</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Right Console Panel -->
+        <div class="console-panel">
+            <div class="console-header">
+                <div class="console-title-container">
+                    <span class="terminal-icon">&gt;_</span>
+                    <span class="console-title">REAL-TIME ReAct TRACE CONSOLE</span>
+                </div>
+                <div class="telemetry-badges">
+                    <div class="telemetry-badge">MODEL: <span id="teleModel">gemini-2.5-flash</span></div>
+                    <div class="telemetry-badge accent">LATENCY: <span id="teleLatency">0ms</span></div>
+                </div>
+            </div>
+            <div class="console-log-area" id="consoleLogArea">
+                <div style="color: var(--text-muted); font-style: italic;">Chưa có vết chạy nào. Nhập câu hỏi bên trái để xem Agent tự phân tích suy luận...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Switch Model Modal Overlay -->
+    <div class="modal-overlay" id="switchModal">
+        <div class="modal-card">
+            <div class="modal-title">
+                <span>🔄</span> Đổi sang mô hình cục bộ Phi-3 GGUF
+            </div>
+            <p class="modal-desc">
+                Bạn đang chuẩn bị chuyển đổi sang mô hình **Phi-3-mini-4k-instruct-q4.gguf** chạy cục bộ (Local Model) trên máy tính. Hệ thống sẽ cố gắng kết nối tới các cổng dịch vụ cục bộ (Ollama: 11434, LM Studio: 1234).
+            </p>
+            
+            <div class="connection-status-box">
+                <div style="font-weight: 700; margin-bottom: 10px; color: #fff;">TRẠNG THÁI KẾT NỐI LOCAL PORT:</div>
+                <div class="status-line">
+                    <span>Ollama (Port 11434):</span>
+                    <span class="status-val offline" id="statusOllama">Checking...</span>
+                </div>
+                <div class="status-line">
+                    <span>LM Studio (Port 1234):</span>
+                    <span class="status-val offline" id="statusLM">Checking...</span>
+                </div>
+                <div class="status-line" style="margin-top: 10px; border-top: 1px solid var(--border); padding-top: 10px;">
+                    <span>Kết luận mô hình:</span>
+                    <span class="status-val" id="statusConclusion" style="color: var(--accent-orange);">Checking fallback...</span>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn-modal-cancel" onclick="closeSwitchModal()">Hủy bỏ</button>
+                <button class="btn-modal-confirm" onclick="confirmSwitchModel()">Xác nhận đổi</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Report Modal Overlay -->
+    <div class="modal-overlay" id="reportModal">
+        <div class="modal-card" style="width: 850px; max-height: 85vh; display: flex; flex-direction: column; overflow: hidden; background: #121216;">
+            <div class="modal-title" style="border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 16px; font-size: 1.3rem;">
+                <span>📊</span> Báo cáo So sánh Hiệu năng giữa các Model
+            </div>
+            
+            <div id="reportContent" style="flex: 1; overflow-y: auto; font-size: 0.9rem; line-height: 1.6; color: var(--text-light); margin-bottom: 20px; padding-right: 8px;">
+                <div style="text-align: center; color: var(--text-muted); font-style: italic; padding: 40px 0;">
+                    Chưa có lịch sử câu hỏi nào. Hãy nhắn tin với chatbot bằng các model khác nhau rồi nhấn lại nút này để xem báo cáo so sánh!
+                </div>
+            </div>
+
+            <div class="modal-footer" style="border-top: 1px solid var(--border); padding-top: 16px;">
+                <button class="btn-modal-cancel" onclick="closeReportModal()">Đóng</button>
+                <button class="btn-modal-confirm" onclick="clearReportHistory()" style="background: var(--primary);">Xóa lịch sử</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const chatMessages = document.getElementById('chatMessages');
+        const chatInput = document.getElementById('chatInput');
+        const consoleLogArea = document.getElementById('consoleLogArea');
+        const providerSelect = document.getElementById('providerSelect');
+        const teleModel = document.getElementById('teleModel');
+        const teleLatency = document.getElementById('teleLatency');
+        const switchModal = document.getElementById('switchModal');
+
+        // Check ports on load/trigger
+        async function checkLocalConnection() {
+            document.getElementById('statusOllama').innerText = 'Checking...';
+            document.getElementById('statusOllama').className = 'status-val';
+            document.getElementById('statusLM').innerText = 'Checking...';
+            document.getElementById('statusLM').className = 'status-val';
+            document.getElementById('statusConclusion').innerText = 'Checking...';
+
+            try {
+                const response = await fetch('/api/check_local', { method: 'POST' });
+                const status = await response.json();
+                
+                if (status.ollama) {
+                    document.getElementById('statusOllama').innerText = 'ONLINE (Port 11434)';
+                    document.getElementById('statusOllama').className = 'status-val online';
+                } else {
+                    document.getElementById('statusOllama').innerText = 'OFFLINE';
+                    document.getElementById('statusOllama').className = 'status-val offline';
+                }
+
+                if (status.lm_studio) {
+                    document.getElementById('statusLM').innerText = 'ONLINE (Port 1234)';
+                    document.getElementById('statusLM').className = 'status-val online';
+                } else {
+                    document.getElementById('statusLM').innerText = 'OFFLINE';
+                    document.getElementById('statusLM').className = 'status-val offline';
+                }
+
+                if (status.ollama || status.lm_studio) {
+                    document.getElementById('statusConclusion').innerText = 'Sẵn sàng kết nối tới model thật!';
+                    document.getElementById('statusConclusion').style.color = 'var(--accent-green)';
+                } else {
+                    document.getElementById('statusConclusion').innerText = 'Không có port. Sẽ chạy mô phỏng GGUF (Mock Mode)!';
+                    document.getElementById('statusConclusion').style.color = 'var(--accent-orange)';
+                }
+            } catch (e) {
+                document.getElementById('statusOllama').innerText = 'ERR';
+                document.getElementById('statusLM').innerText = 'ERR';
+                document.getElementById('statusConclusion').innerText = 'Sẽ chạy chế độ mô phỏng offline (Mock Mode)';
+                document.getElementById('statusConclusion').style.color = 'var(--accent-orange)';
+            }
+        }
+
+        function openSwitchModal() {
+            switchModal.classList.add('active');
+            checkLocalConnection();
+        }
+
+        function closeSwitchModal() {
+            switchModal.classList.remove('active');
+        }
+
+        function confirmSwitchModel() {
+            providerSelect.value = 'local';
+            teleModel.innerText = 'phi-3-mini-4k-gguf';
+            closeSwitchModal();
+            
+            // Add system warning message to chat
+            appendSystemMessage("Đã chuyển đổi sang mô hình Phi-3-mini-4k-instruct-GGUF thành công!");
+        }
+
+        function changeProviderDirectly(val) {
+            if (val === 'local') {
+                openSwitchModal();
+            } else {
+                teleModel.innerText = val === 'google' ? 'gemini-2.5-flash' : 'gpt-4o';
+                appendSystemMessage(`Đã đổi sang mô hình ${val === 'google' ? 'Google Gemini' : 'OpenAI GPT-4o'} thành công!`);
+            }
+        }
+
+        function appendSystemMessage(text) {
+            const systemDiv = document.createElement('div');
+            systemDiv.style.alignSelf = 'center';
+            systemDiv.style.fontSize = '0.8rem';
+            systemDiv.style.color = 'var(--text-muted)';
+            systemDiv.style.background = 'rgba(255,255,255,0.03)';
+            systemDiv.style.padding = '4px 12px';
+            systemDiv.style.borderRadius = '12px';
+            systemDiv.style.border = '1px solid var(--border)';
+            systemDiv.innerText = text;
+            chatMessages.appendChild(systemDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function sendQuickReply(text) {
+            chatInput.value = text;
+            handleChatSubmit(null);
+        }
+
+        function appendMessage(text, role, productData = null) {
+            const msgBubble = document.createElement('div');
+            msgBubble.classList.add('message-bubble', role);
+            
+            // Convert newline to <br> for readability
+            msgBubble.innerHTML = `<p>${text.replace(/\n/g, '<br>')}</p>`;
+            
+            if (productData) {
+                // If it's a single product
+                if (productData.name) {
+                    msgBubble.appendChild(createProductCardElement(productData));
+                }
+                // If it's a comparison of two products
+                else if (productData.phone_1 && productData.phone_2) {
+                    msgBubble.appendChild(createProductCardElement(productData.phone_1));
+                    msgBubble.appendChild(createProductCardElement(productData.phone_2));
+                }
+            }
+            
+            chatMessages.appendChild(msgBubble);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function createProductCardElement(phone) {
+            const card = document.createElement('div');
+            card.classList.add('product-card');
+            
+            const originalPriceHTML = phone.original_price ? `<span class="product-old-price">${phone.original_price}</span>` : '';
+            
+            // Check if specs exists
+            let specsHTML = '';
+            if (phone.specs) {
+                specsHTML = `
+                    <div class="product-specs-grid">
+                        <div class="spec-item"><span>Màn hình:</span> ${phone.specs.screen || 'Chưa cập nhật'}</div>
+                        <div class="spec-item"><span>Vi xử lý:</span> ${phone.specs.cpu || 'Chưa cập nhật'}</div>
+                        <div class="spec-item"><span>Camera:</span> ${phone.specs.camera || 'Chưa cập nhật'}</div>
+                        <div class="spec-item"><span>Pin & Sạc:</span> ${phone.specs.battery || 'Chưa cập nhật'}</div>
+                    </div>
+                `;
+            }
+            
+            const metaHTML = phone.stock ? `<div class="product-meta"><span>✅ ${phone.stock}</span></div>` : '';
+
+            card.innerHTML = `
+                <div class="product-header">
+                    <img src="${phone.image_url}" class="product-img" alt="${phone.name}">
+                    <div class="product-info">
+                        <div class="product-name">${phone.name}</div>
+                        <div class="product-price-row">
+                            <span class="product-price">${phone.price}</span>
+                            ${originalPriceHTML}
+                        </div>
+                    </div>
+                </div>
+                ${specsHTML}
+                ${metaHTML}
+            `;
+            return card;
+        }
+
+        function appendTypingIndicator() {
+            const indicator = document.createElement('div');
+            indicator.classList.add('typing-indicator');
+            indicator.id = 'typingIndicator';
+            indicator.innerHTML = `
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+            `;
+            chatMessages.appendChild(indicator);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function removeTypingIndicator() {
+            const indicator = document.getElementById('typingIndicator');
+            if (indicator) {
+                indicator.remove();
+            }
+        }
+
+        // Render logs dynamically
+        function renderTraces(traces) {
+            consoleLogArea.innerHTML = '';
+            if (traces.length === 0) {
+                consoleLogArea.innerHTML = '<div style="color: var(--text-muted); font-style: italic;">Chưa có vết chạy nào.</div>';
+                return;
+            }
+
+            traces.forEach((trace, idx) => {
+                const card = document.createElement('div');
+                card.classList.add('trace-card');
+                
+                let label = '';
+                let content = '';
+                
+                if (trace.event === 'AGENT_START') {
+                    card.classList.add('start');
+                    label = `<span class="trace-label start">🤖 Agent Started</span>`;
+                    content = `Query: "${trace.data.input}"<br>Model: ${trace.data.model}`;
+                } else if (trace.event === 'LLM_RESPONSE') {
+                    // Extract Thought vs Action from the response content
+                    const rawContent = trace.data.content;
+                    card.classList.add('thought');
+                    label = `<span class="trace-label thought">💭 Thought Step ${trace.data.step + 1}</span>`;
+                    content = rawContent.replace(/\n/g, '<br>');
+                } else if (trace.event === 'TOOL_EXECUTION') {
+                    card.classList.add('action');
+                    label = `<span class="trace-label action">🛠️ Tool Call</span>`;
+                    content = `<strong>Called:</strong> <span style="color: var(--accent-purple);">${trace.data.tool}</span>(${trace.data.args})<br><strong>Result:</strong> ${trace.data.result}`;
+                } else if (trace.event === 'AGENT_END') {
+                    card.classList.add('end');
+                    label = `<span class="trace-label end">🏁 Agent Ended</span>`;
+                    content = `<strong>Status:</strong> ${trace.data.status}<br><strong>Final Output:</strong> ${trace.data.final_answer || 'N/A'}`;
+                } else {
+                    card.style.borderLeftColor = 'var(--text-muted)';
+                    label = `<span class="trace-label">${trace.event}</span>`;
+                    content = JSON.stringify(trace.data);
+                }
+                
+                card.innerHTML = `${label}<div>${content}</div>`;
+                consoleLogArea.appendChild(card);
+            });
+            consoleLogArea.scrollTop = consoleLogArea.scrollHeight;
+        }
+
+        async function handleChatSubmit(event) {
+            if (event) event.preventDefault();
+            const message = chatInput.value.trim();
+            if (!message) return;
+
+            // Clear input
+            chatInput.value = '';
+
+            // Render user bubble
+            appendMessage(message, 'user');
+            
+            // Render loader
+            appendTypingIndicator();
+
+            const selectedProvider = providerSelect.value;
+            const startTime = Date.now();
+
+            try {
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        message: message,
+                        provider: selectedProvider
+                    })
+                });
+
+                const data = await response.json();
+                removeTypingIndicator();
+
+                if (data.status === 'success') {
+                    // Parse if the observation contained phone data to display a card
+                    let productData = null;
+                    
+                    // Check if tool traces had success JSON
+                    if (data.traces) {
+                        data.traces.forEach(t => {
+                            if (t.event === 'TOOL_EXECUTION' && t.data.result) {
+                                try {
+                                    const resJSON = jsonParseSafe(t.data.result);
+                                    if (resJSON && resJSON.status === 'success') {
+                                        productData = resJSON;
+                                    }
+                                } catch(e) {}
+                            }
+                        });
+                    }
+
+                    // Render assistant response
+                    appendMessage(data.answer, 'assistant', productData);
+                    
+                    // Render traces
+                    renderTraces(data.traces);
+                    
+                    // Update telemetry
+                    const latency = Date.now() - startTime;
+                    teleLatency.innerText = `${latency}ms`;
+
+                    // Calculate tokens used in this execution
+                    let totalTokens = 0;
+                    let steps = 0;
+                    if (data.traces) {
+                        data.traces.forEach(t => {
+                            if (t.event === 'LLM_RESPONSE') steps++;
+                            if (t.event === 'LLM_METRIC' && t.data.total_tokens) {
+                                totalTokens += t.data.total_tokens;
+                            }
+                        });
+                    }
+
+                    // Push to history for comparative report
+                    executionHistory.push({
+                        query: message,
+                        model: selectedProvider === 'local' ? 'phi-3-gguf' : (selectedProvider === 'google' ? 'gemini-2.5' : 'gpt-4o'),
+                        answer: data.answer,
+                        latency: latency,
+                        tokens: totalTokens || (data.traces ? data.traces.length * 200 : 250), // fallback estimate if no telemetry
+                        steps: steps || 1
+                    });
+                    
+                } else {
+                    appendMessage("Xin lỗi, có lỗi hệ thống xảy ra: " + data.message, 'assistant');
+                }
+            } catch (e) {
+                removeTypingIndicator();
+                appendMessage("Lỗi kết nối tới server. Hãy đảm bảo bạn đã khởi động `python src/server.py`", 'assistant');
+            }
+        }
+
+        function jsonParseSafe(str) {
+            try {
+                return JSON.parse(str);
+            } catch (e) {
+                return null;
+            }
+        }
+
+        // Global Execution History array
+        const executionHistory = [];
+
+        function openReportModal() {
+            const modal = document.getElementById('reportModal');
+            const content = document.getElementById('reportContent');
+            modal.classList.add('active');
+
+            if (executionHistory.length === 0) {
+                content.innerHTML = `
+                    <div style="text-align: center; color: var(--text-muted); font-style: italic; padding: 40px 0;">
+                        Chưa có lịch sử câu hỏi nào. Hãy nhắn tin với chatbot bằng các model khác nhau rồi nhấn lại nút này để xem báo cáo so sánh!
+                    </div>
+                `;
+                return;
+            }
+
+            // Group executionHistory by query
+            const grouped = {};
+            executionHistory.forEach(item => {
+                if (!grouped[item.query]) {
+                    grouped[item.query] = [];
+                }
+                grouped[item.query].push(item);
+            });
+
+            let html = '';
+            for (const [query, runs] of Object.entries(grouped)) {
+                html += `
+                    <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin-bottom: 16px;">
+                        <div style="font-weight: 700; color: var(--primary); margin-bottom: 12px; font-size: 1rem;">
+                            ❓ Câu hỏi: "${query}"
+                        </div>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px;">
+                `;
+
+                runs.forEach(run => {
+                    const stepsLabel = run.steps === 1 ? '1 step' : `${run.steps} steps`;
+                    html += `
+                        <div style="background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 8px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 6px;">
+                                <span style="font-weight: 700; color: #fff; font-family: 'Fira Code', monospace; font-size: 0.85rem;">${run.model.toUpperCase()}</span>
+                                <span style="font-size: 0.75rem; color: var(--accent-green); background: rgba(16, 185, 129, 0.1); padding: 2px 6px; border-radius: 4px; font-family: 'Fira Code', monospace;">${run.latency}ms</span>
+                            </div>
+                            <div style="font-size: 0.8rem; color: #d1d1db; flex: 1;">
+                                <strong>Trả lời:</strong> ${run.answer.length > 120 ? run.answer.substring(0, 120) + '...' : run.answer}
+                            </div>
+                            <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-muted); font-family: 'Fira Code', monospace; border-top: 1px solid rgba(255,255,255,0.03); padding-top: 6px; margin-top: auto;">
+                                <span>Tokens: ${run.tokens}</span>
+                                <span>${stepsLabel}</span>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                html += `
+                        </div>
+                    </div>
+                `;
+            }
+
+            content.innerHTML = html;
+        }
+
+        function closeReportModal() {
+            document.getElementById('reportModal').classList.remove('active');
+        }
+
+        function clearReportHistory() {
+            executionHistory.length = 0;
+            openReportModal();
+        }
+
+    </script>
+</body>
+</html>
